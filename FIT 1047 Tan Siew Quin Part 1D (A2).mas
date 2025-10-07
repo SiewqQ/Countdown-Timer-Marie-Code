@@ -1,0 +1,292 @@
+﻿///////////////////////////////////////////////
+//// FIT 1047 S2 2024, Assignment 2, Part 1d
+////
+////  Student name: Tan Siew Quin
+//// Student email: stan0290@student.monash.edu 
+////    Student ID: 35400145 
+
+/ Main program: call the CountDown subroutine and then halt
+JnS SubCountDown
+Halt
+
+//// Task 1: Clearing the screen
+/A subroutine to clear the initial display to white, 
+/arguments: first_box, white, one, last_box 
+SubClearDisplay, HEX 0	
+				 Load first_box / Load the first address of the display pixel 0F00 into the accumulator
+                 Store Temp 
+Loop, Load white / a hexadecimal value FFFF which represents white colour
+	  StoreI Temp / Store white at the address pointed by Temp 
+      Load Temp      
+      Add one / Increment the address by 1 to move to the next pixel address 
+      Store Temp / Update the address stored by Temp
+      Load Temp
+      Subt last_box / Subtract the last address of display pixel 0FFF to check if we have reached the end
+      Skipcond 800 / If last_box is not negative, execute the next instruction as its not until the real last address yet
+      Jump Loop    
+	  JumpI SubClearDisplay / Indirect jump to the address stored in SubClearDisplay to exit this subroutine                 
+
+//// Task 2: Painting a number  
+/A subroutine for printing the countdown digits  
+/arguments:FontAddr, Display22,LoopCounter,PaintDigitCharacter, PaintDigitDisplay, LoopCounter,fithteen, Counter, one, column_counter,thirteen, three, row_counter
+SubPaintDigit, HEX 0            			               
+		 		Load FontAddr  / Load the first starting address of colour of the digit '0' in the font memory, HEX FFFF
+				Store PaintDigitCharacter / Store it in a temporary variable
+				Load Display22 / Load the first address of the display pixel for a digit, HEX 0F11
+				Store PaintDigitDisplay   / Store it in a temporary variable                 
+                Load LoopCounter 
+                Store Counter / Store it in a temporary variable                
+                Skipcond 400 / Execute the next line if counter is not equals to 0
+                Jump Address                
+                Jump ColumnLoop
+// A loop to obtain the correct starting address of any digit when counter is more than 0
+Address, Load PaintDigitCharacter 
+		 Add fithteen / Add 15 to the current starting address of colour to obtain the starting colour address of the next digit 
+         Store PaintDigitCharacter    
+         Load Counter 
+		 Subt one /To continue getting the next starting address for all the countdown digits 
+         Store Counter          
+         Skipcond 400 / Continue the loop by adding 15 to the current address as long as counter is not equals to 0
+         Jump Address
+         Jump ColumnLoop / Exits loop when counter becomes 0  
+// A ColumnLoop to loop through the 3 pixel columns of a digit and updating the addresses of colour and display  
+ColumnLoop, LoadI PaintDigitCharacter / Load the first colour address of a pixel stored in PaintDigitCharacter 
+            StoreI PaintDigitDisplay  /Store the colour address to of a pixel to the display address stored in PaintDigitDisplay
+           Load PaintDigitCharacter         
+           Add one / Increment the colour address by one to move to the next colour address of a pixel
+           Store PaintDigitCharacter        
+           Load PaintDigitDisplay      
+           Add one / Increment the display address by one to move to the next display address 
+           Store PaintDigitDisplay                               
+           Load column_counter
+           Subt one	/ Decrement the column_counter by one to restrict the digit frame to be printed in 3 columns only
+           Store column_counter         
+           Skipcond 400 /Execute the next line when column_counter is not 0 
+           Jump ColumnLoop	/Continue updating the colour address and display address column by column until all 3 columns are filled up 
+		   Jump RowLoop 	          
+// A RowLoop to loop through the 5 rows of a digit by updating the new display address at each row and continue looping the columnloop  
+RowLoop,   Load PaintDigitDisplay
+           Add thirteen / Add 13 to the current display address to go to the next row 
+           Store PaintDigitDisplay             
+		   Load column_counter 
+		   Add three / Reassign a value of 3 to column_counter as column_counter had become 0 in 'ColumnLoop' 
+           Store column_counter                     
+		   Load row_counter
+           Subt one / Decrement the row_counter by one to restrict the digit frame to be printed in 5 rows only
+           Store row_counter         
+           Skipcond 400 / Execute next line if row_counter is not equals to 0 
+           Jump ColumnLoop /Continue printing column by column after entering a new row
+           JumpI SubPaintDigit  / Jump to the address stored in SubPaintDigit and exit this subroutine 
+
+//// Task 3: Count down
+//A subroutine to execute digit countdown, 
+/arguements: row_counter, five, row_counter, LoopCounter, one
+SubCountDown, HEX 0
+			  JnS SubClearDisplay	
+//A countdownLoop to update the digit passed to JnS SubPaintDigit              
+CountdownLoop, JnS SubPaintDigit
+				Load row_counter
+           		Add five / Reassign a value of 5 to row_counter as row_counter had become 0 in the 'RowLoop' Loop
+          		Store row_counter              
+				Load LoopCounter
+				Subt one / Decrement value of one to allow a countdown of series of numbers to happen
+                Store LoopCounter
+                Skipcond 000 / Execute next line when counter is not 0
+                Jump CountdownLoop /Continue the loop and entering JnS SubPaintDigit
+                JumpI SubCountDown /Indirect jump to address stored in SubCountDown to return to main program and halt this program
+//A delay subroutine to have a pause between numbers during counting down
+/argument: LateNum, one 
+PausebetNum, HEX 0
+			Load LateNum
+WaitLoop,  Subt one
+			Skipcond 400
+            Jump WaitLoop
+			JumpI PausebetNum
+
+//variables for SubClearDisplay
+white, HEX FFFF                
+first_box, HEX 0F00 / First address of the pixel 
+last_box, HEX 0FFF / Last address of the pixel 
+Temp, HEX 0 
+one, HEX 0001 
+//Variables for JnS SubPaintDigit
+PaintDigitCharacter, HEX 0      
+PaintDigitDisplay, HEX 0 
+Display22, HEX 0F11
+Counter, HEX 0
+fithteen, HEX F
+column_counter, HEX 3
+thirteen, HEX D
+three, HEX 3
+row_counter, HEX 5 
+//variables for CountdownLoop
+five, HEX 5
+LoopCounter, HEX 9
+//variables for PausebetNum
+LateNum, DEC 60 //subtracting one from 60 to cause a delay between each number 
+
+///////////////////////////////////////////////
+//// Data
+////
+//// You don't need to change or add anything below
+
+/ Address of the font data
+FontAddr, Adr Font
+
+/ The font data
+/ Each character is 3 pixels wide and 5 pixels high.
+/ It is represented as 15 consecutive words of memory,
+/ in "row-major order". That means that the first three
+/ words represent the top-most row of pixels, the next
+/ three words the second row, and so on.
+
+Font, HEX FFFF       / Start of character 0
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF       / Start of character 1
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX 0          / Start of character 2
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX 0
+      HEX 0          / Start of character 3
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX 0          / Start of character 4
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX 0          / Start of character 5
+      HEX 0
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX FFFF       / Start of character 6
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0          / Start of character 7
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX FFFF       / Start of character 8
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX FFFF       / Start of character 9
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX 0
+      HEX FFFF
+      HEX FFFF
+      HEX 0
+      HEX FFFF
+      HEX 0
+      HEX FFFF
